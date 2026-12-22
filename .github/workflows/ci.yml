@@ -52,7 +52,7 @@ jobs:
         run: |
           trap 'docker logs ci-smoke; docker rm -f ci-smoke' EXIT
           docker run -d --name ci-smoke -p 127.0.0.1:5000:5000 app:smoke
-          curl --retry 8 --retry-connrefused --retry-delay 1 --max-time 3 \
+          curl --retry 8 --retry-all-errors --retry-delay 1 --max-time 3 \
             --fail --silent --show-error http://127.0.0.1:5000/health |
             python -c 'import json,sys; body=json.load(sys.stdin); print(body); assert body == {"status": "ok"}'
           docker exec ci-smoke id
