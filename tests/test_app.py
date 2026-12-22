@@ -26,5 +26,5 @@ def test_index(client):
     assert response.get_json() == {
         "service": "devops-ci-app",
         "status": "running",
-        "version": "1.1.0-krutov",
+        "version": "1.0.0",
     }
