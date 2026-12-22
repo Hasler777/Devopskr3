@@ -29,8 +29,11 @@
           - app_info.container.Config.Image == app_image ~ ':' ~ app_tag
           - app_info.container.NetworkSettings.Ports[app_internal_port ~ '/tcp'] | map(attribute='HostIp') | list == ['127.0.0.1']
 
-    - name: Check health through Nginx
+    - name: Check health directly and through Nginx
       ansible.builtin.uri:
-        url: http://127.0.0.1/health
+        url: "{{ item }}"
+      loop:
+        - "http://127.0.0.1:{{ app_host_port }}/health"
+        - "http://127.0.0.1/health"
       register: response
       failed_when: response.status != 200 or (response.json.status | default('')) != 'ok'
