@@ -1,0 +1,36 @@
+---
+- name: Audit the VM without applying changes
+  hosts: vm
+  become: true
+  tasks:
+    - name: Read effective SSH configuration
+      ansible.builtin.command: /usr/sbin/sshd -T
+      changed_when: false
+      register: sshd_config
+
+    - name: Read firewall status
+      ansible.builtin.command: ufw status
+      changed_when: false
+      register: firewall
+
+    - name: Read container state and bindings
+      community.docker.docker_container_info:
+        name: "{{ app_container_name }}"
+      register: app_info
+
+    - name: Verify SSH, firewall and container
+      ansible.builtin.assert:
+        that:
+          - "'passwordauthentication no' in sshd_config.stdout_lines"
+          - "'permitrootlogin no' in sshd_config.stdout_lines"
+          - "'Status: active' in firewall.stdout_lines"
+          - app_info.exists
+          - app_info.container.State.Running
+          - app_info.container.Config.Image == app_image ~ ':' ~ app_tag
+          - app_info.container.NetworkSettings.Ports[app_internal_port ~ '/tcp'] | map(attribute='HostIp') | list == ['127.0.0.1']
+
+    - name: Check health through Nginx
+      ansible.builtin.uri:
+        url: http://127.0.0.1/health
+      register: response
+      failed_when: response.status != 200 or (response.json.status | default('')) != 'ok'

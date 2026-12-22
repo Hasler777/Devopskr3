@@ -1,0 +1,11 @@
+---
+automation_private_key_file: "{{ lookup('ansible.builtin.env', 'DEVOPS_VM_KEY', default=lookup('ansible.builtin.env', 'HOME') + '/.ssh/devops_vm') }}"
+automation_public_key_file: "{{ automation_private_key_file }}.pub"
+ansible_ssh_private_key_file: "{{ automation_private_key_file }}"
+bootstrap_user: lima
+vm_ssh_port: 22
+app_image: ghcr.io/hasler777/devopskr3
+app_tag: "ec37328e2b5aa34e6cf61290442c985860ddd375"
+app_container_name: devops-ci-app
+app_host_port: 5000
+app_internal_port: 5000
