@@ -15,3 +15,20 @@ mkdocs build --strict
 
 Исходники находятся в `docs/`. GitHub Pages публикует артефакт из
 `site/`, который создаёт MkDocs при сборке.
+
+## Сервис и образ
+
+```sh
+python -m pip install -r requirements-app-dev.txt
+python -m pytest -q
+docker build -t devopskr3:local .
+docker run --rm -p 127.0.0.1:5000:5000 devopskr3:local
+```
+
+`GET /health` возвращает `{"status":"ok"}`. Корневой маршрут возвращает
+имя, версию и состояние службы.
+
+CI выполняет lint → test → image. Публикация в
+[GHCR](https://github.com/Hasler777/Devopskr3/pkgs/container/devopskr3)
+выполняется из `main` с полным SHA и тегом `latest`. Образ конвейера
+собирается для Linux ARM64, архитектуры учебной ВМ.
