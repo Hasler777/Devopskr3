@@ -3,7 +3,7 @@ FROM python:3.12-slim
 LABEL org.opencontainers.image.source="https://github.com/Hasler777/Devopskr3"
 LABEL org.opencontainers.image.description="DevOps practices 10–12"
 
-RUN useradd --system --no-create-home app
+RUN useradd --system --create-home app
 WORKDIR /app
 
 COPY app/requirements.txt ./requirements.txt
