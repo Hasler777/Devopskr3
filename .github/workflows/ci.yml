@@ -39,6 +39,7 @@ jobs:
     runs-on: ubuntu-24.04-arm
     permissions:
       contents: read
+      packages: write
     env:
       IMAGE: ghcr.io/hasler777/devopskr3
     steps:
