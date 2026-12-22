@@ -37,6 +37,10 @@ jobs:
   image:
     needs: test
     runs-on: ubuntu-24.04-arm
+    concurrency:
+      group: image-${{ github.event_name == 'push' && 'main' || github.run_id }}
+      cancel-in-progress: false
+      queue: max
     permissions:
       contents: read
       packages: write
@@ -67,6 +71,48 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           docker tag app:smoke "$IMAGE:$GITHUB_SHA"
-          docker tag app:smoke "$IMAGE:latest"
           docker push "$IMAGE:$GITHUB_SHA"
-          docker push "$IMAGE:latest"
+          remote="$(git ls-remote --exit-code origin refs/heads/main)"
+          if [ "$(printf '%s' "$remote" | cut -f 1)" = "$GITHUB_SHA" ]; then
+            docker tag app:smoke "$IMAGE:latest"
+            docker push "$IMAGE:latest"
+          fi
+  deploy:
+    needs: image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, devops-vm]
+    permissions:
+      contents: read
+    concurrency:
+      group: deploy-devops-vm
+      cancel-in-progress: false
+      queue: max
+    environment: devops-vm
+    env:
+      VM_HOST: 127.0.0.1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check that the release is current
+        id: release
+        shell: bash
+        run: |
+          remote="$(git ls-remote --exit-code origin refs/heads/main)"
+          if [[ "${remote%%$'\t'*}" == "$GITHUB_SHA" ]]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Commit has been superseded on main; leaving the VM unchanged."
+          fi
+      - name: Deploy with Ansible
+        if: steps.release.outputs.current == 'true'
+        working-directory: ansible
+        run: ansible-playbook site.yml -e "app_tag=$GITHUB_SHA"
+      - name: Check through Nginx
+        if: steps.release.outputs.current == 'true'
+        shell: bash
+        run: |
+          curl --fail --silent --show-error --max-time 5 "http://$VM_HOST/health" |
+            python3 -c 'import json,sys; body=json.load(sys.stdin); print(body); assert body == {"status": "ok"}'
+          curl --fail --silent --show-error --max-time 5 "http://$VM_HOST/"
