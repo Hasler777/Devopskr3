@@ -7,4 +7,4 @@
 MkDocs и публикуется в GitHub Pages.
 
 - [Порядок эксплуатации](runbook.md)
-- [Журнал инцидентов](missing-page.md)
+- [Журнал инцидентов](incidents.md)
